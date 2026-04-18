@@ -18,6 +18,19 @@ with tab1:
     st.header("Deal Predictor")
     
     st.sidebar.header("Deal Parameters")
+    
+    # Data Synchronization Button
+    if st.sidebar.button("🔄 Sync AI Memory", help="Update memory and retrain models from CSV"):
+        with st.spinner("Synchronizing data..."):
+            try:
+                response = requests.post(f"{API_URL}/sync")
+                if response.status_code == 200:
+                    st.sidebar.success("✅ Memory & Models Updated!")
+                else:
+                    st.sidebar.error("❌ Sync Failed.")
+            except Exception as e:
+                st.sidebar.error(f"Error: {e}")
+
     with st.sidebar.form("predict_form"):
         industry = st.selectbox("Industry", ["SaaS", "Finance", "Healthcare", "Retail", "Manufacturing", "Education"])
         deal_size = st.number_input("Deal Size ($)", min_value=1000, value=50000, step=1000)

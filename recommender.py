@@ -19,6 +19,10 @@ class DealRecommender:
 
     def _initialize_knowledge_base(self):
         print("Initializing ChromaDB knowledge base with historical deals...")
+        self.sync_from_csv()
+
+    def sync_from_csv(self):
+        """Synchronizes the vector database with the current state of the CSV file."""
         if not os.path.exists(self.data_path):
             print("Dataset not found. Cannot initialize knowledge base.")
             return
@@ -31,7 +35,11 @@ class DealRecommender:
         ids = []
 
         for index, row in df.iterrows():
-            deal_id = str(row['deal_id'])
+            # Check for NaN in deal_id and skip if necessary
+            if pd.isna(row['deal_id']):
+                continue
+                
+            deal_id = str(int(row['deal_id']))
             
             # Formulate the "memory" of the deal
             memory_text = (
@@ -52,15 +60,15 @@ class DealRecommender:
             })
             ids.append(deal_id)
 
-        # Upsert in batches to avoid overwhelming the embedder
-        batch_size = 50
+        # Upsert in batches
+        batch_size = 100
         for i in range(0, len(documents), batch_size):
             self.collection.upsert(
                 documents=documents[i:i+batch_size],
                 metadatas=metadatas[i:i+batch_size],
                 ids=ids[i:i+batch_size]
             )
-        print("Knowledge base initialized.")
+        print(f"Knowledge base synchronized with {len(documents)} records.")
 
     def search_similar_deals(self, query, n_results=3):
         results = self.collection.query(

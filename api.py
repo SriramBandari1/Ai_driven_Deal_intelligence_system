@@ -8,6 +8,7 @@ import os
 
 from nlp_engine import NLPEngine
 from recommender import DealRecommender
+from train import train_models
 
 app = FastAPI(title="Deal Intelligence Agent API")
 
@@ -87,6 +88,26 @@ def analyze_notes(request: NLPRequest):
 @app.post("/ask_memory")
 def ask_memory(request: MemoryRequest):
     return {"response": recommender.ask_memory(request.query)}
+
+@app.post("/sync")
+def sync_data():
+    try:
+        # 1. Sync ChromaDB Memory
+        recommender.sync_from_csv()
+        
+        # 2. Retrain ML Models
+        train_models()
+        
+        # 3. Reload Models into Memory
+        global win_model, strat_model, encoders, features
+        win_model = joblib.load('models/win_loss_model.pkl')
+        strat_model = joblib.load('models/strategy_model.pkl')
+        encoders = joblib.load('models/encoders.pkl')
+        features = joblib.load('models/features.pkl')
+        
+        return {"status": "success", "message": "Memory and models synchronized successfully."}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Synchronization failed: {str(e)}")
 
 @app.get("/health")
 def health_check():
