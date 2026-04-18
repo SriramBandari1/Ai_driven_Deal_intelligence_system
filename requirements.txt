@@ -1,0 +1,13 @@
+streamlit
+fastapi
+uvicorn
+scikit-learn
+xgboost
+pandas
+numpy
+spacy
+transformers
+sentence-transformers
+chromadb
+shap
+requests
